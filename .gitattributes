@@ -1,0 +1,4 @@
+*.xlsx binary
+*.woff2 binary
+ProfilerX.html -diff
+samples/* -text

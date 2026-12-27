@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProfilerX</title>
+<style>
+@font-face{font-family:Inter;src:url(data:font/woff2;base64,/*INTER*/) format("woff2");font-weight:100 900}
+@font-face{font-family:"Inter Tight";src:url(data:font/woff2;base64,/*TIGHT*/) format("woff2");font-weight:100 900}
+:root{color-scheme:light;--steel:#d5dbe0;--page:#fff;--card:#fff;--ink:#0c0e10;--soft:#525c65;--line:#dde2e6;--fill:#0c0e10;--gap:#e3e8ec;--hover:#f1f4f6;--slab:#0c0e10;--slab-ink:#fff;--slab-soft:#aab4bc;--btn:#0c0e10;--btn-ink:#fff;--red:#c81e14;--alarm:#ff4a3d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--steel:#16191c;--page:#1d2125;--card:#23282d;--ink:#f0f3f5;--soft:#a6b1ba;--line:#363d44;--fill:#d5dbe0;--gap:#3b434a;--hover:#2b3137;--slab:#08090a;--btn:#f0f3f5;--btn-ink:#0c0e10;--red:#ff7a6f}}
+:root[data-theme=dark]{color-scheme:dark;--steel:#16191c;--page:#1d2125;--card:#23282d;--ink:#f0f3f5;--soft:#a6b1ba;--line:#363d44;--fill:#d5dbe0;--gap:#3b434a;--hover:#2b3137;--slab:#08090a;--btn:#f0f3f5;--btn-ink:#0c0e10;--red:#ff7a6f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.big{font-family:"Inter Tight",Inter,"Segoe UI",sans-serif;font-weight:600;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.band{padding:28px max(24px,calc((100vw - 1280px)/2)) 48px}#top{background:var(--steel)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:24px}h2{font-size:clamp(30px,4vw,44px);line-height:1.05}h3{font-size:18px;letter-spacing:-.01em}
+.soft{color:var(--soft);font-size:14px}
+.pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px}
+.slab,.panel{border-radius:14px;padding:28px}.panel{background:var(--card)}#out .panel{border:1px solid var(--line)}
+.slab{background:var(--slab);color:var(--slab-ink);display:flex;flex-direction:column;justify-content:space-between;gap:28px}.slab .soft{color:var(--slab-soft)}
+#drop{min-height:400px;outline:2px dashed transparent;outline-offset:-12px;transition:outline-color .15s}
+#drop.over{outline-color:var(--slab-ink)}
+#drop .big{font-size:clamp(36px,4.6vw,60px);line-height:1;display:block;margin-bottom:16px}
+#pick{position:absolute;opacity:0;width:1px;height:1px}
+button,.btn{font:600 15px/1.2 Inter,"Segoe UI",sans-serif;min-height:44px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:9px;padding:0 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background .15s}
+button:hover{background:var(--hover)}.main{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}button.main:hover{background:var(--btn);opacity:.86}
+.slab .btn{background:#fff;color:#0c0e10;border-color:#fff}.slab button{border-color:#4a535b}.slab button:hover{background:#23282d}
+button:disabled{opacity:.45;cursor:default}
+:is(button,select,input):focus-visible,#pick:focus-visible+.btn{outline:3px solid var(--alarm);outline-offset:2px}
+select,input[type=text],input[type=search]{font:15px Inter,"Segoe UI",sans-serif;min-height:44px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:0 12px;max-width:100%}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.file{display:grid;grid-template-columns:minmax(0,1fr) 142px 164px 44px;gap:4px 10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.file .name{font-weight:600;overflow-wrap:anywhere;line-height:1.3}.file .state{grid-column:1/-1;font-size:14px;color:var(--soft)}.file .x{padding:0;border-color:transparent;font-size:20px;font-weight:400}
+#list{max-height:380px;overflow:auto;margin:8px 0 20px}
+.track{display:block;height:6px;border-radius:3px;background:var(--gap);overflow:hidden;margin-top:6px}.track i{display:block;height:100%;background:var(--fill);transition:width .2s}
+.strips{display:grid;gap:3px;margin-top:16px}#strips{max-height:392px;overflow:auto}
+.strip{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 108px;gap:14px;align-items:center;min-height:34px;padding:0 8px;margin:0 -8px;border:0;border-radius:7px;text-align:left;font-weight:400;font-size:14px;width:calc(100% + 16px);justify-content:stretch}
+.strip b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.strip span{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.strip u{display:block;height:16px;border-radius:3px;background:var(--gap);overflow:hidden}.strip u i{display:block;height:100%;background:var(--fill)}
+#strips{padding:0 8px;margin-inline:-8px}#strips .strip{margin:0;width:100%}
+#count{font-size:clamp(88px,12vw,160px);line-height:.85;letter-spacing:-.05em;color:var(--alarm)}#count.none{color:var(--slab-ink)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:0}.facts div{border-top:1px solid #3a4249;padding-top:10px}.facts dt{color:var(--slab-soft);font-size:14px}.facts dd{margin:0;font:600 26px/1.15 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.tools{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:40px 0 12px}
+#tabs{display:flex;gap:4px;flex-wrap:wrap}#tabs button{border-color:transparent;color:var(--soft)}#tabs button[aria-selected=true]{background:var(--btn);color:var(--btn-ink)}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);max-height:74vh}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:0}
+th{position:sticky;top:0;background:var(--card);box-shadow:inset 0 -1px var(--line);border:0;white-space:nowrap;font-weight:600;color:var(--soft);z-index:1}tbody tr:hover{background:var(--hover)}
+.n{text-align:right}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}td.v{white-space:pre-line;min-width:150px;max-width:320px;overflow-wrap:anywhere}td.k{min-width:170px;max-width:280px;overflow-wrap:anywhere}
+td.k small{display:block;color:var(--soft);font-size:13px}td.k b{font-weight:600}
+.type{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:13px;font-weight:500;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:4px}td.c{min-width:420px}.chips .type{white-space:pre;max-width:200px;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+.bad{color:var(--red);font-weight:600}.empty{padding:36px;text-align:center;color:var(--soft)}
+@media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}#drop{min-height:300px}}
+@media(max-width:600px){.band{padding:20px 16px 36px}.slab,.panel{padding:20px}.file{grid-template-columns:1fr 1fr 44px}.file>:first-child{grid-column:1/-1}.strip{grid-template-columns:minmax(0,100px) minmax(0,1fr) 96px;gap:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band" id="top">
+<div class="head"><h1>ProfilerX</h1><span class="soft">Works offline. Your files are never uploaded.</span></div>
+<div class="pair">
+<div class="slab" id="drop">
+<div><strong class="big">Drop source files here</strong><span class="soft">CSV, txt and Excel. Add every file you want in one deliverable.</span></div>
+<div class="bar"><label class="bar"><input type="file" id="pick" multiple accept=".csv,.txt,.tsv,.dat,.psv,.xlsx,.xlsm,.xlsb,.xls"><span class="btn">Choose files</span></label><button id="demo">Try an example</button></div>
+</div>
+<div class="panel" id="sample"><h3>What you get: how complete each column is</h3><span class="soft">Example from made-up data. The bar shows the share of rows with a value.</span><div class="strips" id="demoStrips"></div></div>
+<div class="panel" id="files" hidden>
+<h3>Files to profile</h3>
+<div id="list"></div>
+<div class="bar"><button class="main" id="run">Profile files</button><button id="stop" hidden>Stop</button><button id="clear">Clear all</button><span id="msg" class="soft" role="status"></span></div>
+</div>
+</div>
+</section>
+<section class="band" id="out" hidden>
+<div class="head"><h2 id="title"></h2><div class="bar"><input type="text" id="fname" size="30" aria-label="Excel file name"><button class="main" id="save">Download Excel</button></div></div>
+<div class="pair">
+<div class="slab"><div><div class="big" id="count"></div><p id="countLabel" style="margin:16px 0 0"></p></div><dl class="facts" id="facts"></dl></div>
+<div class="panel"><h3>How complete each column is</h3><span class="soft">Share of rows with a value, least complete first. Select a column to see its profile.</span><div class="strips" id="strips"></div></div>
+</div>
+<div class="tools"><div role="tablist" id="tabs"></div><input type="search" id="find" placeholder="Search columns, tables or issues" aria-label="Search results" size="32"></div>
+<div class="scroll" id="view" role="tabpanel" tabindex="0"></div>
+</section>
+<script type="text/plain" id="lib-xlsx">/*XLSX*/</script>
+<script type="text/plain" id="lib-exceljs">/*EXCELJS*/</script>
+<script type="text/plain" id="lib-engine">/*ENGINE*/</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const size = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(2) + ' GB';
+const num = n => n === null || n === '' ? '' : n.toLocaleString('en-US');
+let files = [], worker = null, result = null, buffer = null, tab = 0, engineUrl = null;
+const DELIMS = [['auto', 'Find delimiter'], [',', 'Comma'], ['\t', 'Tab'], ['|', 'Pipe |'], [';', 'Semicolon'], ['~', 'Tilde ~'], ['^', 'Caret ^'], ['\u0001', '\\x01'], ['', 'None (one column)']];
+const isExcel = n => /\.xls[xmb]?$/i.test(n);
+
+function addFiles(list) {
+  if (worker) return;
+  for (const f of list) if (!files.some(x => x.file.name === f.name && x.file.size === f.size && x.file.lastModified === f.lastModified)) files.push({ file: f, header: 'auto', delim: 'auto', status: 'Ready' });
+  drawFiles();
+}
+function drawFiles() {
+  $('files').hidden = !files.length; $('sample').hidden = !!files.length;
+  $('list').replaceChildren(...files.map((f, i) => {
+    const head = el('select', { disabled: !!worker, ariaLabel: 'Header row for ' + f.file.name });
+    for (const v of ['auto', '0', ...Array.from({ length: 20 }, (_, k) => String(k + 1))]) head.append(el('option', { value: v, textContent: v === 'auto' ? 'Find header' : v === '0' ? 'No header' : 'Row ' + v, selected: f.header === v }));
+    head.onchange = () => { f.header = head.value; };
+    let delim = el('span', { className: 'soft', textContent: 'Excel' });
+    if (!isExcel(f.file.name)) { delim = el('select', { disabled: !!worker, ariaLabel: 'Delimiter for ' + f.file.name }); for (const [v, t] of DELIMS) delim.append(el('option', { value: v, textContent: t, selected: f.delim === v })); delim.onchange = () => { f.delim = delim.value; }; }
+    f.cell = el('div', { className: 'state' }); drawStatus(f);
+    const rm = el('button', { className: 'x', textContent: '\u00D7', title: 'Remove', ariaLabel: 'Remove ' + f.file.name, disabled: !!worker, onclick: () => { files.splice(i, 1); drawFiles(); } });
+    return el('div', { className: 'file' }, el('div', { className: 'name', textContent: f.file.name }), head, delim, rm, f.cell);
+  }));
+}
+function drawStatus(f) {
+  if (typeof f.status === 'number') { const i = el('i'); i.style.width = f.status * 100 + '%'; f.cell.replaceChildren(`Reading, ${Math.round(f.status * 100)}%`, el('span', { className: 'track' }, i)); }
+  else f.cell.replaceChildren(el('span', { className: f.failed ? 'bad' : '', textContent: `${size(f.file.size)}. ${f.status}` }));
+}
+function busy(on) { $('run').disabled = $('clear').disabled = $('pick').disabled = $('demo').disabled = on; $('stop').hidden = !on; drawFiles(); }
+function stop(text) { if (worker) worker.terminate(); worker = null; busy(false); $('msg').textContent = text; }
+// Preferred: a background worker. Some viewers block workers, so fall back to running in the page.
+function startWorker() {
+  if (!engineUrl) engineUrl = URL.createObjectURL(new Blob(['xlsx', 'exceljs', 'engine'].map(n => $('lib-' + n).textContent + '\n;\n'), { type: 'text/javascript' }));
+  return new Worker(engineUrl);
+}
+function startInPage() {
+  if (typeof PX === 'undefined') for (const n of ['xlsx', 'exceljs', 'engine']) document.head.append(el('script', { textContent: $('lib-' + n).textContent }));
+  let stopped = false;
+  const w = { terminate() { stopped = true; }, postMessage(data) {
+    const post = m => { if (stopped) throw Object.assign(new Error('Stopped'), { stopped: true }); w.onmessage({ data: m }); };
+    setTimeout(() => PX.run(data, post, window.XLSX, window.ExcelJS), 30);
+  } };
+  return w;
+}
+function run() {
+  if (!files.length || worker) return;
+  $('out').hidden = true; result = buffer = null; $('msg').textContent = 'Profiling…';
+  for (const f of files) { f.status = 'Waiting'; f.failed = false; }
+  const job = { files: files.map(f => ({ file: f.file, name: f.file.name, opt: { headerRow: f.header === 'auto' ? undefined : +f.header, delim: f.delim === 'auto' ? undefined : f.delim } })) };
+  let heard = false;
+  const begin = w => { worker = w; worker.onmessage = onMessage; worker.onerror = onError; worker.postMessage(job); };
+  const onError = e => {
+    e.preventDefault();
+    if (!heard) { worker.terminate(); begin(startInPage()); return; } // blocked before it could start
+    stop('Stopped: ' + (/memory|allocation|array length/i.test(e.message) ? 'this is too large for the browser. Try fewer files at once.' : e.message));
+  };
+  const onMessage = ({ data: m }) => { heard = true;
+    const f = files[m.i];
+    if (m.type === 'progress') { f.status = m.p; drawStatus(f); }
+    else if (m.type === 'file') { f.status = m.info.length > 1 ? `Done, ${m.info.length} sheets` : 'Done: ' + (m.info[0] || 'no data sheets'); drawStatus(f); }
+    else if (m.type === 'fileError') { f.status = m.message; f.failed = true; drawStatus(f); }
+    else if (m.type === 'fatal') stop('Stopped: ' + m.message);
+    else if (m.type === 'done') {
+      const failed = files.filter(x => x.failed).length;
+      stop(failed ? `${failed} of ${files.length} files could not be read and ${failed === 1 ? 'is' : 'are'} not in the Excel.` : 'Finished.');
+      if (m.buf) { result = m.tables; buffer = m.buf; show(); }
+    }
+  };
+  let w; try { w = startWorker(); } catch { w = startInPage(); }
+  begin(w); busy(true);
+}
+function strip(name, filled, rows, onclick) {
+  const share = rows ? filled / rows : 0, bar = el('i'); bar.style.width = share * 100 + '%';
+  const miss = rows - filled, text = !miss ? 'Complete' : !filled ? 'Empty' : (Math.max(0.1, miss / rows * 100)).toFixed(1) + '% missing';
+  return el(onclick ? 'button' : 'div', { className: 'strip', title: name, onclick: onclick || null }, el('b', { textContent: name }), el('u', {}, bar), el('span', { textContent: text }));
+}
+function show() {
+  const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const sum = f => result.reduce((n, t) => n + f(t), 0), many = (n, w) => `${num(n)} ${w}${n === 1 ? '' : 's'}`;
+  const cols = sum(t => t.columns.length), issues = sum(t => t.issues.length), names = new Set(result.map(t => t.file)), hit = new Set(result.flatMap(t => t.issues.filter(i => i.column).map(i => t.label + '\u0001' + i.column))).size;
+  const source = names.size === 1 ? [...names][0] : many(names.size, 'file');
+  $('fname').value = (names.size === 1 ? source.replace(/\.[^.]+$/, '').replace(/( profile \d{4}-\d\d-\d\d)+$/, '') : 'Source') + ' profile ' + stamp;
+  $('title').textContent = 'Profile of ' + source;
+  $('count').textContent = num(issues); $('count').className = issues ? 'big' : 'big none';
+  $('countLabel').textContent = `${issues === 1 ? 'issue' : 'issues'} found. ${hit} of ${many(cols, 'column')} affected.`;
+  $('facts').replaceChildren(...[['Rows', sum(t => t.rows)], ['Columns', cols], ['Duplicate rows', sum(t => t.dups)], ['Tables', result.length]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: num(v) }))));
+  const all = result.flatMap(t => t.columns.map(c => ({ t, c, got: c.rows - c.nulls - c.blanks }))).sort((a, b) => (a.c.rows ? a.got / a.c.rows : 0) - (b.c.rows ? b.got / b.c.rows : 0));
+  $('strips').replaceChildren(...all.slice(0, 200).map(({ t, c, got }) => { const s = strip(c.name, got, c.rows, () => { $('find').value = c.name; tab = 0; drawTabs(); $('tabs').scrollIntoView({ behavior: calm() }); }); s.title = `${t.label}: ${c.name}`; return s; }));
+  if (all.length > 200) $('strips').append(el('p', { className: 'soft', textContent: `Showing the 200 least complete of ${num(all.length)}.` }));
+  $('find').value = ''; $('out').hidden = false; tab = 0; drawTabs(); $('out').scrollIntoView({ behavior: calm() });
+}
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
+const pct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '';
+const named = (b, small) => el('span', {}, el('b', { textContent: b }), el('small', { textContent: small }));
+const chips = list => el('div', { className: 'chips' }, ...list.map(v => el('span', { className: 'type', textContent: v, title: v })));
+const VIEWS = [
+  ['Columns', () => result.flatMap(t => t.columns.map(c => ({ t: t.label, ...c }))), [['Column', c => named(c.name, c.t), 'k'], ['Type', c => el('span', { className: 'type', textContent: c.type })], ['Issues', c => c.issues.length ? el('span', { className: 'bad', textContent: c.issues.length }) : '0', 'n'], ['Rows', c => num(c.rows), 'n'], ['Nulls', c => num(c.nulls), 'n'], ['Null %', c => pct(c.nulls, c.rows), 'n'], ['Blanks', c => num(c.blanks), 'n'], ['Distinct', c => num(c.distinct), 'n'], ['Distinct %', c => pct(c.distinct, c.rows), 'n'], ['Unique', c => c.unique ? 'Yes' : 'No'], ['Min', c => String(c.min), 'v'], ['Max', c => String(c.max), 'v'], ['Min length', c => num(c.minLen), 'n'], ['Max length', c => num(c.maxLen), 'n'], ['Top 5 values (count)', c => chips(c.top.map(([v, n]) => `${v} (${num(n)})`)), 'c'], ['Sample values', c => chips(c.samples), 'c']], c => c.name + ' ' + c.t],
+  ['Issues', () => result.flatMap(t => t.issues), [['Column', i => named(i.column || 'Whole table', i.table), 'k'], ['Problem found', i => i.problem], ['Rows affected', i => num(i.rows), 'n']], i => `${i.column} ${i.table} ${i.problem}`],
+  ['Tables', () => result, [['Table', t => named(t.file, t.sheet), 'k'], ['Rows', t => num(t.rows), 'n'], ['Columns', t => num(t.columns.length), 'n'], ['Duplicate rows', t => num(t.dups), 'n'], ['Likely key columns', t => t.keys.join(', ') || 'None found', 'v']], t => t.label],
+];
+function drawTabs() {
+  const q = $('find').value.trim().toLowerCase(), pickRows = ([, rows, , text]) => rows().filter(r => !q || text(r).toLowerCase().includes(q));
+  $('tabs').replaceChildren(...VIEWS.map((v, i) => { const b = el('button', { textContent: `${v[0]} ${num(pickRows(v).length)}`, onclick: () => { tab = i; drawTabs(); } }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i === tab); return b; }));
+  const cols = VIEWS[tab][2], all = pickRows(VIEWS[tab]);
+  if (!all.length) { $('view').replaceChildren(el('p', { className: 'empty', textContent: q ? 'Nothing matches your search.' : 'No issues found.' })); return; }
+  $('view').replaceChildren(el('table', {}, el('thead', {}, el('tr', {}, ...cols.map(c => el('th', { textContent: c[0], className: c[2] === 'n' ? 'n' : '' })))), el('tbody', {}, ...all.slice(0, 300).map(r => el('tr', {}, ...cols.map(c => el('td', { className: c[2] || '' }, c[1](r))))))));
+  $('view').scrollTop = 0;
+  if (all.length > 300) $('view').append(el('p', { className: 'empty', textContent: `Showing the first 300 of ${num(all.length)}. Search to narrow this down. The Excel has all of them.` }));
+}
+$('find').oninput = drawTabs;
+// Made-up example, the same every time
+function exampleFile() {
+  let s = 11; const rnd = n => (s = (s * 48271) % 2147483647) % n, city = ['Mumbai', 'mumbai', 'Delhi', 'Pune', 'Pune ', 'Chennai'];
+  const out = ['customer_id,pincode,city,order_date,amount,status,email,remarks'];
+  for (let i = 1; i <= 2000; i++) out.push([10000 + i, String(rnd(100000)).padStart(6, '0'), rnd(12) ? city[rnd(6)] : '', `${String(1 + rnd(28)).padStart(2, '0')}/${String(1 + rnd(12)).padStart(2, '0')}/2025`, rnd(9) ? (rnd(900000) / 100).toFixed(2) : 'N/A', ['Open', 'Closed', 'Returned'][rnd(3)], rnd(100) < 62 ? `user${rnd(1500)}@example.com` : '', rnd(100) < 21 ? 'Call before delivery' : ''].join(','));
+  return new File([out.concat(out.slice(5, 9)).join('\n')], 'example orders.csv', { type: 'text/csv' });
+}
+const DEMO = [["customer_id",2004,2004],["pincode",2004,2004],["city",1830,2004],["order_date",2004,2004],["amount",2004,2004],["status",2004,2004],["email",1220,2004],["remarks",408,2004]];
+$('demoStrips').append(...DEMO.map(([n, got, rows]) => strip(n, got, rows)));
+$('demo').onclick = () => { if (worker) return; files = []; addFiles([exampleFile()]); run(); };
+$('pick').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+const drop = $('drop');
+for (const t of ['dragenter', 'dragover']) document.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) drop.classList.remove('over'); });
+document.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
+$('run').onclick = run; $('stop').onclick = () => { for (const f of files) if (typeof f.status === 'number' || f.status === 'Waiting') f.status = 'Stopped'; stop('Stopped.'); };
+$('clear').onclick = () => { files = []; result = buffer = null; $('out').hidden = true; $('msg').textContent = ''; drawFiles(); };
+$('save').onclick = () => {
+  const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = el('a', { href: url, download: ($('fname').value.replace(/[\\/:*?"<>|]/g, '_').trim() || 'profile') + '.xlsx' }); a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+</script>
+</body>
+</html>
